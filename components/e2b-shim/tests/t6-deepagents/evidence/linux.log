@@ -1,0 +1,29 @@
+Linux 6.18.71-0-virt / interfaces: lo
+Docker ready 29.5.2
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+network=none, privileged=false, mounts=[], ports={}, caps=["CAP_CHOWN","CAP_DAC_OVERRIDE","CAP_SETGID","CAP_SETUID"], memory=805306368
+Python 3.12.16
+e2b 2.62.1
+deepagents 0.7.49
+langchain-e2b 0.0.7
+410930abaf2f03608194cc4c132625ac10932a030adf651608a3889829224816 orders.py
+9bdbc8badb7a0e525a3ea235fb763aaccf27fb03aa4d7911f18f9ff0f6959ca0 test_orders.py
+0656f5392b782199a526b42896460ded627844932fe784f740b9092fb89cbeff requirements.txt
+4011324e7af37791a302c32bc05f5298bbbdcca398a13411dcd051a21584078d devstack
+2d4afdd91fee4fbb5c2de528e7d3488fd3ad33a89fc85f32feda98a06459c5a5 envd
+Package import completed 121.73
+cgroups disabled via --no-cgroups; using no-op cgroup manager
+REAL_ENVD_CLI_OK
+test_abbreviated_run_does_not_allocate (test_orders.OrdersTest.test_abbreviated_run_does_not_allocate) ... ok
+test_default_never_allocates (test_orders.OrdersTest.test_default_never_allocates) ... ok
+test_explicit_configuration_before_create (test_orders.OrdersTest.test_explicit_configuration_before_create) ... ok
+test_failures_require_cleanup_and_no_success_output (test_orders.OrdersTest.test_failures_require_cleanup_and_no_success_output) ... ok
+test_lost_mutation_replies_are_not_replayed (test_orders.OrdersTest.test_lost_mutation_replies_are_not_replayed) ... ok
+test_no_replay_or_delete_on_failed_create (test_orders.OrdersTest.test_no_replay_or_delete_on_failed_create) ... ok
+test_template_alias_and_cold_label (test_orders.OrdersTest.test_template_alias_and_cold_label) ... ok
+test_workflow (test_orders.OrdersTest.test_workflow) ... ok
+Ran 8 tests in 93.063s
+OK
+LOOPBACK_COMPLETE
+OFFLINE_CHECKS_COMPLETE
+GUEST_STATUS=0
