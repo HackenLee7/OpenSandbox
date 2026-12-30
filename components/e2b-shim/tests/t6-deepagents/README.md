@@ -19,7 +19,7 @@ Stop on any failure. For an offline install, run `python -m pip download --only-
 
 ## 2. Check the approved deployment
 
-Use a disposable Fast Sandbox deployment on Linux/amd64 KVM with an agreed shim, server and envd-only template. The adapter and router must already serve the SDK routes. A successful `/healthz` check alone is insufficient. The template needs a non-root default user with a writable `/home/user`, a login shell, `awk` and no existing `orders.csv` or `summary.csv` there.
+Use a disposable Fast Sandbox deployment on Linux/amd64 KVM with an agreed shim, server and envd-only template. The adapter and router must already serve the SDK routes. A successful `/healthz` check alone is insufficient. The template needs a non-root default user with a writable working directory, a login shell, `awk` and no existing `orders.csv` or `summary.csv` there. The client defaults to `/home/user`; set `T6_WORKDIR='/home/ubuntu'` for templates whose default user is `ubuntu` (such as the reference envd-only template).
 
 Replace both example hosts and the template alias. Use HTTPS with trusted certificates, or an approved tunnel ending on loopback. The adapter URL must end in `/compat/e2b`. The router URL must be an origin without a path prefix. Enter a dedicated **shim** API key at the hidden prompt.
 
@@ -29,6 +29,8 @@ umask 077
 export T6_API_URL='https://adapter.example.invalid/compat/e2b'
 export T6_ROUTER_URL='https://router.example.invalid'
 export T6_TEMPLATE='base'
+# Optional: defaults to /home/user; set to /home/ubuntu for the reference envd-only template
+export T6_WORKDIR='/home/ubuntu'
 read -r -s -p 'Test shim API key > ' T6_API_KEY
 echo
 export T6_API_KEY
@@ -66,6 +68,6 @@ paid_orders,total_cents
 | `delete=unconfirmed`, interruption or missing JSON | Check native state and clean up through the approved operator path. Do not assume a failed response means nothing happened. |
 | `delete=acknowledged` | Independently verify native cleanup. An SDK acknowledgement can precede physical removal. |
 
-The sandbox TTL is 300 s. The SDK request timeout is 60 s to leave room for the reported 30 s cold readiness failure. The command timeout is 15 s. HTTP/1.1 is explicit, both retry settings are zero and there is no sleep after create. The first data-plane call probes the input path. This workflow does not measure command-first readiness.
+The sandbox TTL is 300 s. The SDK request timeout stays at 60 s as the baseline to leave room for the reported 30 s cold readiness failure (any cold timeout override belongs on a separate client revision). The command timeout is 15 s. HTTP/1.1 is explicit, both retry settings are zero and there is no sleep after create. The first data-plane call probes the input path. This workflow does not measure command-first readiness.
 
-Use [REPORT.md](REPORT.md) to record the build, observed template state and native cleanup. [Local evidence](evidence/README.md) explains exactly what has been tested. The runner emits no raw ID, endpoint, template name, token, command output or server message. Review artifacts before sharing.
+Use [REPORT.md](REPORT.md) to record the build, observed template state and native cleanup. [Local evidence](evidence/README.md) explains exactly what has been tested. The runner emits no raw ID, endpoint, template name, working directory, token, command output or server message. Review artifacts before sharing.

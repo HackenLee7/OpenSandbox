@@ -13,3 +13,7 @@ The attached [JSON](fixture.json) comes from `python orders.py --run fixture`. T
 The client timings are local diagnostics. Native allocation, restore, KVM, TLS routing, native cleanup and Fast Sandbox performance still require operator evidence. No hosted E2B endpoint or model was used. The zip contains client source and checks only. It does not deploy the shim or include test binaries.
 
 The first direct CLI attempt under software emulation exceeded the lab wrapper's 115-second limit. The successful rerun populated Python's bytecode cache before starting the short-lived devstack. The SDK timeout and retry settings stayed unchanged. The client starts timing immediately before create.
+
+## Follow-up revision note
+
+`fixture.json` and `linux.log` above were recorded on the initial baseline commit `647304da6` (fixed `/home/user` working directory). The subsequent `T6_WORKDIR` revision keeps `/home/user` as the default, keeps the `60 s` SDK `request_timeout` baseline unchanged, adds optional absolute-path `T6_WORKDIR` support (e.g., `/home/ubuntu` for the reference envd-only template), and was re-verified with the offline loopback unit test suite (`test_orders.py`). It has not been re-run inside a new Linux/envd container or on KVM Fast Sandbox.

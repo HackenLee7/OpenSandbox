@@ -129,8 +129,9 @@ class Recorder(BaseHTTPRequestHandler):
         if route == STAT:
             path = json.loads(body)["path"]
             test.stats.append(path)
+            input_path = f"{test.workdir}/orders.csv"
             if (
-                path == orders.INPUT
+                path == input_path
                 and test.fault != "directory"
                 or test.fault == "missing"
             ):
@@ -149,8 +150,9 @@ class Recorder(BaseHTTPRequestHandler):
                 )
             test.write_path = parse_qs(url.query)["path"][0]
             test.upload = body
+            input_path = f"{test.workdir}/orders.csv"
             return self.send(
-                200, [{"name": "orders.csv", "path": orders.INPUT, "type": "file"}]
+                200, [{"name": "orders.csv", "path": input_path, "type": "file"}]
             )
         if route == COMMAND:
             payload = gzip.decompress(body[5:]) if body[0] & 1 else body[5:]
@@ -188,6 +190,7 @@ class OrdersTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.fault = ""
+        self.workdir = orders.WORKDIR
         self.calls = []
         self.versions = []
         self.auth = []
@@ -223,6 +226,7 @@ class OrdersTest(unittest.TestCase):
                 },
             )
         )
+        os.environ.pop("T6_WORKDIR", None)
 
     def test_default_never_allocates(self) -> None:
         result = subprocess.run(
@@ -298,6 +302,31 @@ class OrdersTest(unittest.TestCase):
         self.assertEqual(self.creation["templateID"], "approved-alias")
         self.assertEqual(self.calls, EXPECTED)
 
+    def test_custom_workdir_for_ubuntu_template(self) -> None:
+        for raw_workdir in ("/home/ubuntu", "/home/ubuntu/"):
+            with self.subTest(raw_workdir=raw_workdir):
+                self.calls.clear()
+                self.versions.clear()
+                self.auth.clear()
+                self.stats.clear()
+                self.workdir = "/home/ubuntu"
+                with patch.dict(os.environ, {"T6_WORKDIR": raw_workdir}):
+                    report = self.invoke(state="warm")
+                self.assertEqual(report["result"], "pass")
+                self.assertEqual(self.calls, EXPECTED)
+                self.assertTrue(all(self.auth))
+                self.assertEqual(
+                    self.stats,
+                    ["/home/ubuntu/orders.csv", "/home/ubuntu/summary.csv"],
+                )
+                self.assertEqual(self.write_path, "/home/ubuntu/orders.csv")
+                self.assertEqual(self.read_path, "/home/ubuntu/summary.csv")
+                self.assertEqual(self.command["cwd"], "/home/ubuntu")
+                self.assertEqual(self.command["args"], ["-l", "-c", orders.COMMAND])
+                self.assertNotIn(
+                    "/home/ubuntu", self.output.getvalue() + self.errors.getvalue()
+                )
+
     def test_no_replay_or_delete_on_failed_create(self) -> None:
         self.fault = "create"
         result = self.invoke(1, "cold")
@@ -364,12 +393,29 @@ class OrdersTest(unittest.TestCase):
             ("T6_ROUTER_URL", "https://example.invalid#secret"),
             ("T6_ROUTER_URL", "https://example.invalid\n"),
             ("T6_ROUTER_URL", "https://example.invalid\\path"),
+            ("T6_WORKDIR", ""),
+            ("T6_WORKDIR", "/"),
+            ("T6_WORKDIR", "//"),
+            ("T6_WORKDIR", "home/ubuntu"),
+            ("T6_WORKDIR", "/home//ubuntu"),
+            ("T6_WORKDIR", "/home/ubuntu//"),
+            ("T6_WORKDIR", "/home/../etc"),
+            ("T6_WORKDIR", "/home/./ubuntu"),
+            ("T6_WORKDIR", "/home/ubuntu "),
+            ("T6_WORKDIR", "/home/ubuntu\n"),
+            ("T6_WORKDIR", "/home/ubuntu?x=1"),
+            ("T6_WORKDIR", "/home/ubuntu#frag"),
+            ("T6_WORKDIR", "/home\\ubuntu"),
+            ("T6_WORKDIR", "/home/用户"),
         ]:
-            with self.subTest(name=name), patch.dict(os.environ, {name: value}):
+            with self.subTest(name=name, value=value), patch.dict(
+                os.environ, {name: value}
+            ):
                 report = self.invoke(2)
                 self.assertEqual(report["result"], "invalid")
                 self.assertEqual(report["field"], name)
                 self.assertNotIn("example.invalid", self.output.getvalue())
+                self.assertNotIn("ubuntu", self.output.getvalue())
                 self.assertEqual(self.calls, [])
 
 

@@ -71,6 +71,28 @@ def setting(name: str, path: str | None = None) -> str:
     return value.removesuffix("/")
 
 
+def workdir_setting(name: str = "T6_WORKDIR") -> str:
+    if name not in os.environ:
+        return WORKDIR
+    value = os.environ[name]
+    if (
+        not value
+        or not value.isascii()
+        or not value.isprintable()
+        or any(char.isspace() for char in value)
+        or any(char in value for char in "?#\\")
+        or not value.startswith("/")
+    ):
+        raise ValueError(name)
+    normalized = value.removesuffix("/")
+    if not normalized:
+        raise ValueError(name)
+    parts = normalized[1:].split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError(name)
+    return normalized
+
+
 def check_versions() -> dict:
     if sys.version_info[:2] != (3, 12):
         raise ValueError("python")
@@ -113,7 +135,11 @@ def stage(report: dict, name: str):
             report["ms"][name] = round((perf_counter() - start) * 1000, 2)
 
 
-def execute(report: dict, config: dict, sandbox_cls, backend_cls) -> None:
+def execute(
+    report: dict, config: dict, workdir: str, sandbox_cls, backend_cls
+) -> None:
+    input_path = f"{workdir}/orders.csv"
+    output_path = f"{workdir}/summary.csv"
     report.update(ms={}, delete="no_handle")
     with stage(report, "create"):
         sandbox = sandbox_cls.create(
@@ -130,10 +156,10 @@ def execute(report: dict, config: dict, sandbox_cls, backend_cls) -> None:
             report["id_sha256_16"] = hashlib.sha256(
                 sandbox.sandbox_id.encode()
             ).hexdigest()[:16]
-            backend = backend_cls(sandbox=sandbox, workdir=WORKDIR)
+            backend = backend_cls(sandbox=sandbox, workdir=workdir)
 
         with stage(report, "upload"):
-            (upload,) = backend.upload_files([(INPUT, ORDERS)])
+            (upload,) = backend.upload_files([(input_path, ORDERS)])
             if upload.error:
                 raise RuntimeError
 
@@ -144,7 +170,7 @@ def execute(report: dict, config: dict, sandbox_cls, backend_cls) -> None:
                 raise RuntimeError
 
         with stage(report, "download"):
-            (download,) = backend.download_files([OUTPUT])
+            (download,) = backend.download_files([output_path])
             if download.error:
                 raise RuntimeError
         with stage(report, "verify"):
@@ -180,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
             "api_key": setting("T6_API_KEY"),
             "template": setting("T6_TEMPLATE"),
         }
+        workdir = workdir_setting()
     except ValueError as exc:
         report.update(result="invalid", field=str(exc))
     else:
@@ -205,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
                     report["started_utc"] = datetime.now(UTC).isoformat(
                         timespec="milliseconds"
                     )
-                    execute(report, config, Sandbox, E2BSandbox)
+                    execute(report, config, workdir, Sandbox, E2BSandbox)
                 else:
                     report["result"] = "ready"
         except Exception as exc:  # noqa: BLE001 - CLI boundary must redact SDK errors
